@@ -521,18 +521,25 @@ Full walkthrough: https://ubc-cs.github.io/cpsc330-book/book/23_deployment-concl
 
 # Beyond the demo
 
-## Does every model need a web app?
+## Deployment beyond our demo {.smaller}
 
-| Choice | Example | A key consideration |
-|---|---|---|
-| Online service | Predict when a request arrives | Response time |
-| Scheduled batch | Generate forecasts each night | When results are needed |
-| On-device model | Predict on a phone | Connectivity and local resources |
+The same basic pattern applies: **package the model and dependencies, run predictions, and maintain the service**.
 
-An **API** lets another program request predictions.
+| Platform example | What it provides |
+|---|---|
+| [Google Cloud Run](https://docs.cloud.google.com/run/docs/overview/what-is-cloud-run) | Managed infrastructure for running an application or prediction API |
+| [Amazon SageMaker AI](https://docs.aws.amazon.com/sagemaker/latest/dg/deploy-model.html) | ML-focused deployment options, including managed prediction endpoints |
+
+Choose based on **traffic, response time, hardware, privacy, cost, and existing infrastructure**.
+
+Predictions might be requested **online**, generated in **scheduled batches**, or computed **on a device**.
 
 ::: {.notes}
-These are deployment choices, not a ranking. Consider latency, throughput, scale, computation, connectivity, and what data should leave a device. An API can support an online service; it describes how programs communicate rather than a separate scheduling strategy. The interface chosen for a teaching demo need not suit every project.
+Connect the Flask/Render walkthrough to broader deployment choices without introducing another setup tutorial. Cloud Run is a managed application platform supporting services and jobs; SageMaker AI provides ML-focused inference infrastructure and several endpoint options. These are examples, not a ranking or an exhaustive list.
+
+Render also supports real applications. The distinction is the system's requirements, rather than a demo platform versus a real platform. Consider expected traffic, latency, compute needs, privacy and data-location constraints, costs, and infrastructure the organization already maintains. More infrastructure brings more configuration and operating decisions; changing the host does not establish model usefulness.
+
+Deployment also need not mean a browser app: an online service predicts when requested, a scheduled batch can generate nightly forecasts, and an on-device model avoids a network request. An API describes how programs communicate, rather than a separate scheduling strategy. Whatever the platform, preserve compatible artifacts and dependencies, plan failures and updates, and monitor both service operation and prediction usefulness.
 :::
 
 ## A running service can make poor predictions {.slide-your-turn .smaller}
