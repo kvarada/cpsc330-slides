@@ -1,0 +1,26 @@
+---
+publish-pdf: true
+title: "Lecture 23: Deployment and conclusion"
+description: "Deploy a text-classification app and bring the applied ML workflow together."
+description-short: "Deployment and course synthesis"
+editor: { render-on-save: true }
+---
+
+## Slides
+
+[Download slides as PDF](slides/slides-23-deployment.pdf){.btn .btn-outline-primary download=""}
+
+{{< revealjs "slides/slides-23-deployment.html" height="600px" class="ratio ratio-16x9" >}}
+
+## Outline
+
+- HappyDB journal tagging: introduce the corpus, compare a baseline, tune a pipeline, and evaluate on held-out data
+- From notebook to deployment: what to preserve and how to save the fitted pipeline
+- One app, two interfaces: a shared prediction function, a browser form, and a JSON API; try both locally and on Render (optional `curl` client example)
+- Beyond a running service: intended use, deployment choices, monitoring, failures, and responsibility
+- Support-request project activity: prioritize requests, define the task, avoid leakage, assess results, and recommend a next action
+- Taking the course forward: a reusable ML workflow, next steps, and farewell
+
+## Lecture notes and demo
+
+[Chapter 23: Deployment and conclusion](https://ubc-cs.github.io/cpsc330-book/book/23_deployment-conclusion.html) contains the training code, application walkthrough, deployment instructions, and activity discussions.
