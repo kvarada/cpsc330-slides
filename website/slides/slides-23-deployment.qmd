@@ -711,28 +711,34 @@ I'd appreciate concrete feedback about what helped you learn and what could impr
 [Allow approximately 15 minutes.]
 :::
 
-# Your first ML project
+# Bringing it all together
 
 ::: {.notes}
-For our final activity, you'll work through a new ML problem with a partner. We'll spend about 20 to 25 minutes defining the task, designing an evaluation, and writing a recommendation.
+For our final activity, work with a partner on one decision: should a support team use a model to flag incoming requests for urgent human review?
 
-You don't need to write code or find a single best algorithm. I want you to explain choices that someone else could implement and assess. We'll discuss each stage before moving on.
+We'll spend about 20 to 25 minutes working through that decision. At each stage, you'll add something to your recommendation: a task definition, usable features, an evaluation plan, and an interpretation of the results. You don't need to write code. You do need to explain what the evidence supports.
 :::
 
-## The support-request scenario {.slide-your-turn}
+## Should the team use this model?
 
-A support team wants to identify incoming requests that need **urgent attention**, starting next month.
+You work for a company that helps small businesses run online stores and accept payments. Its support team is considering a model that **flags incoming requests for urgent human review**.
 
-Records include submission times, customer IDs, message text, account information, and eventual resolutions.
-
-Some customers submit several requests.
-
-**Your job: recommend a workflow and a next action.**
+- **Current approach:** staff review requests in arrival order and escalate those they judge urgent.
+- **Data:** January–November records and wants to start using the model in **December**. Records include messages, account information, customer IDs, submission times, and eventual resolutions.
+- **Your decision:** should the team introduce model-based flagging?
 
 ::: {.notes}
-A support team wants to identify requests that need urgent attention, starting next month. It has historical records with submission times, customer IDs, messages, account information, and eventual resolutions. Some customers appear more than once.
+Imagine you work for a company that helps small businesses run online stores and accept payments. Its support team handles technical problems, billing questions, account security, and everyday product questions. Delays can have different consequences: a payment failure may stop sales, while a compromised account may remain exposed.
 
-This is a fictional scenario. Your job is to recommend a workflow and a next action. Before choosing an algorithm, we need to understand what urgent means and what the team would do with a prediction.
+Today, staff manually review incoming requests in arrival order. During that review, they escalate requests they judge urgent. An urgent request can therefore wait behind routine questions before anyone recognizes it.
+
+The proposed model would flag potentially urgent requests as they arrive, so staff could review them sooner. Staff would still decide whether to escalate them. Unflagged requests would stay in the arrival-order queue, and reviewing flags would use staff time that could otherwise go to that queue.
+
+The team is planning for December. It has historical records from January through November, and some customers have submitted several requests. Our comparison is whether adding model-based flagging improves on this manual process.
+
+This is a fictional scenario. All results we'll see are hypothetical teaching examples. Your final output will be a short recommendation about whether to introduce this flagging system and what should happen next.
+
+Let's start with what urgent means before we consider a model.
 :::
 
 ## Which requests would you prioritize? {.slide-your-turn .smaller}
@@ -741,10 +747,10 @@ This is a fictional scenario. Your job is to recommend a workflow and a next act
 
 | Submitted | Customer | Message | Known account information |
 |---|---|---|---|
-| Nov 3, 09:10 | C104 | “Customers cannot complete purchases. Payments stopped working this morning.” | Business; payments enabled |
-| Nov 3, 09:15 | C208 | “What is the difference between monthly and annual billing?” | Personal; monthly billing |
-| Nov 3, 09:20 | C315 | “I received a password-change notification I didn’t request.” | Personal; 3-year-old account |
-| Nov 4, 14:05 | C104 | “URGENT!!! How do I change my dashboard colour?” | Business; payments enabled |
+| Nov 3, 09:10 | C104 | “Customers cannot complete purchases. Payments stopped working this morning.” | Business plan; payments enabled |
+| Nov 3, 09:15 | C208 | “What is the difference between monthly and annual billing?” | Basic plan; monthly billing |
+| Nov 3, 09:20 | C315 | “I received a password-change notification I didn’t request.” | Basic plan; 3-year-old account |
+| Nov 4, 14:05 | C104 | “URGENT!!! How do I change my dashboard colour?” | Business plan; payments enabled |
 
 :::
 
@@ -757,30 +763,9 @@ Read these four requests. Which would you prioritize, and what else would you wa
 
 Notice that the same customer appears twice. Also notice the word URGENT in the dashboard colour request. Emphatic wording alone doesn't tell us the consequences of waiting.
 
+Basic and Business are subscription plans. Plan level provides context, but it doesn't automatically determine urgency. An account-security problem on a Basic plan may need prompt attention too.
+
 We might want more context about the payment failure or the unexpected password notification. These messages alone don't give us definitive urgency labels. The account information shown here was available at submission, and all timestamps use the same time zone. These four examples help us discuss the task, but they're far too few to train or evaluate a useful model.
-:::
-
-## What was known when? {.slide-your-turn .smaller}
-
-| Request | Eventual resolution — recorded later |
-|---|---|
-| Payments stopped | Outage confirmed; restored after 2 hours |
-| Billing question | Billing options explained |
-| Unexpected password notification | Unauthorized access confirmed; account secured |
-| Dashboard colour | Instructions provided; no service fault |
-
-Could resolutions help construct **training labels**?
-
-Could they be used as **features at submission time**?
-
-::: {.notes}
-Now we can see what happened later. Could these resolutions help us construct training labels? Could we use them as inputs when a request arrives?
-
-[Pause for responses.]
-
-The resolutions may provide evidence for a retrospective urgency assessment, if we define and document that assessment carefully. But they reflect what staff investigated and recorded, and a resolution doesn't automatically define urgency.
-
-They also weren't available at submission. Using them as features for an immediate prediction would leak future information. Evidence we use to construct a label can be different from information available as an input.
 :::
 
 ## iClicker: How should we label urgency? {.slide-your-turn .smaller}
@@ -807,140 +792,234 @@ B gives us the requester's assessment, which can be valuable evidence. But peopl
 
 C uses relevant expertise, but without shared criteria, reviewers may apply different definitions. Staff judgment is useful evidence, and documenting and reviewing the criteria makes the target easier to assess.
 
-Now use that distinction as you define the task: what exactly should a positive prediction mean, and what should happen next?
+For the rest of the activity, suppose the team has agreed on criteria and reviewers have applied them. Our working definition is that delaying attention could cause serious harm or disruption. A positive prediction will flag a request for prompt human review.
 :::
 
-## 1. Define the task {.slide-your-turn}
+## 1. Specify the prediction task {.slide-your-turn}
 
-- Using the agreed urgency criteria, define **one example and its target**.
-- What action would a **positive prediction** trigger?
-- Choose usable features and name one tempting feature **unavailable at submission**.
-- Would ML help with this decision? Propose a simpler alternative.
+**Working definition:** delaying attention could cause serious harm or disruption.
+
+**Action:** a positive prediction flags the request for prompt human review.
+
+Complete with your partner:
+
+> For each ___ , predict ___ using information available at ___ , so staff can ___ .
+
+Suggest a **simple baseline**.
 
 ::: {.notes}
-Building on the iClicker discussion, suppose staff and affected users have agreed on urgency criteria. Take about four minutes with your partner to turn that into a prediction task. Define one example and its target, then explain what the team would do with a positive prediction. Choose features available at submission and propose a simpler alternative to ML.
+Take about two minutes to complete this sentence with your partner. Use our working definition of urgency and the proposed action. Also suggest a simple baseline we should compare against.
+
+[Allow discussion, then invite a response.]
+
+For example: for each incoming request, predict whether it meets the agreed urgency criteria, using information available at submission, so staff can promptly review flagged requests.
+
+That target is a binary label assigned using the criteria. The model flag is a prediction of that label. Human review is the action that follows the prediction.
+
+Possible baselines include always predicting non-urgent or using a simple keyword rule. The first gives us a basic numerical comparison; the second uses the message text. We should also compare with the existing manual triage process to assess whether model-based flagging improves the actual workflow. If asking requesters for urgency and acting on their answers meets the need, a model would have to demonstrate additional value.
+:::
+
+## 2. What information can we use? {.slide-your-turn .smaller}
+
+Assign each field a role for this task:
+
+- **F:** candidate feature available at submission
+- **L:** possible evidence for an urgency label, unavailable as a feature
+- **N:** neither a suitable feature nor a direct urgency label
+
+| Field | F, L, or N? |
+|---|---|
+| Message text | |
+| Account information known at submission | |
+| Eventual resolution: “Unauthorized access confirmed” | |
+| Historical response time for this request | |
+
+**Available information still needs an appropriateness check.**
+
+::: {.notes}
+Take about two minutes to assign a role to each field. Here, historical response time means how long staff took to respond to this particular request, recorded after it arrived.
+
+[Allow discussion, then debrief.]
+
+Message text and account information known at submission are candidate features: F. Availability alone doesn't establish that every account field is appropriate or helpful.
+
+The eventual resolution is L. It may help reviewers assess the consequences of delay, alongside other evidence and the agreed criteria. It isn't available when the request arrives, so it cannot be a feature for this prediction. Resolutions also reflect what staff investigated and recorded, so they aren't automatic ground truth.
+
+Response time is N for the proposed urgency task. It's unavailable at submission and records staff behavior rather than directly establishing urgency. It could help us study the existing process, but using it as the urgency label would change what we're predicting.
+
+The important distinction is that evidence used to construct a training label can become available later, while features must be available at prediction time.
+:::
+
+## 3. Choose an evaluation plan {.slide-your-turn .smaller}
+
+We have **January–November data** and expect both returning and new customers in December.
+
+**Which plan better represents the intended use? Why?**
+
+- **A.** Randomly distribute all requests across training, validation, and test sets.
+- **B.** Train on January–August, select the model and threshold using September–October, then test once on November.
+
+Start with a **count-vectorizer + logistic-regression pipeline** using message text.
+
+Compare with **always predicting non-urgent** and the **existing triage process**.
+
+::: {.notes}
+Take about two minutes to choose a plan and explain your reasoning. We've supplied a simple initial model so you can focus on the evaluation.
 
 [Allow discussion, then invite responses.]
 
-One example could be a request at submission, with a binary target indicating whether it meets the agreed urgency criteria. A positive prediction might flag it for prompt human review. Be specific about that action: flagging a request for review and automatically moving it ahead of others have different consequences.
+B better represents predicting a later period from earlier records. We make development choices, including the threshold, using September and October. We then assess the fixed approach once on November. That still doesn't guarantee December performance, but it better matches the direction of use than a random split.
 
-We could compare ML with manual triage or keyword rules. Those alternatives need evaluation too. Message text and account information already known at submission may be usable features. Eventual resolutions, final handling times, and later staff notes would leak information from the future.
+Returning customers may appear across periods because the intended use includes them. We must still check duplicates and ensure that features reflect only information available at submission. For a separate claim about entirely new customers, we'd also need an evaluation with no customer overlap while respecting time.
+
+The majority baseline gives us a basic numerical comparison. Evaluating the existing triage process helps us ask whether model-based flagging improves the actual decision. For the text pipeline, learned vocabulary and classifier fitting must stay within the training portion of each development comparison.
 :::
 
-## 2. Design an honest comparison {.slide-your-turn}
+## Quick check: protect the evaluation {.slide-your-turn .smaller}
 
-- How would you split data to estimate performance **next month**?
-- What changes if the intended users are **entirely new customers**?
-- Choose a baseline and initial model.
-- How would you prepare text, numerical, and categorical inputs? Where is preprocessing fitted?
+**Which workflow preserves the held-out evaluation?**
+
+- **A.** Learn the vocabulary from January–November; use November scores to choose the model.
+- **B.** Fit the pipeline on January–August; choose settings using September–October; evaluate the fixed approach once on November.
+
+**Choose A or B and explain one problem with the other.**
 
 ::: {.notes}
-Now take about four minutes to design the comparison. We're predicting next month's requests. How should time affect the split? What would change if the intended users were entirely new customers?
+Let's do a quick check. Which workflow protects our evaluation?
 
-Choose a baseline and an initial model, then explain how you'd prepare the different input types.
+[Pause for responses.]
 
-[Allow discussion, then invite responses.]
-
-A later holdout period better represents future use than shuffling all requests. Earlier validation should respect time too. Returning customers can appear in both periods if that matches the intended use. For entirely new customers, we'd also prevent customer overlap. Grouping customers alone wouldn't account for change over time.
-
-We could compare the existing process and a dummy classifier with a simple text model, such as count features and logistic regression. A ColumnTransformer can combine text processing with suitable numerical and categorical preprocessing inside a pipeline. Each training fold must fit its own learned preprocessing.
+B is the answer. A lets held-out text influence the vocabulary, and it uses the test period for model selection. The pipeline keeps learned preprocessing with the estimator, but we still have to fit it on the right data. If November results guide revisions, we'd need fresh evaluation evidence for the revised approach.
 :::
 
-## Find the leakage {.slide-your-turn}
+## 4. Is 96% accuracy enough? {.slide-your-turn}
 
-A colleague proposes:
+**Hypothetical November test results**
 
-> “Vectorize all messages, try many models, and keep checking test accuracy until we find the winner.”
-
-**Identify two problems and propose a corrected workflow.**
-
-::: {.notes}
-Here's a proposed shortcut: vectorize all the messages, try lots of models, and keep checking test accuracy until we find a winner. With your partner, identify two problems and correct the workflow.
-
-[Allow about two minutes, then invite responses.]
-
-First, vectorizing all messages lets held-out text influence the vocabulary. Second, choosing models repeatedly using test accuracy turns the test set into development data.
-
-We should split first, fit preprocessing within training folds, and use validation evidence to choose the approach. Then we assess the fixed approach on untouched test data. If the test results have already guided our choices, we need fresh held-out evidence.
-:::
-
-## 3. Is 96% accuracy enough? {.slide-your-turn}
-
-**95% of held-out requests are non-urgent.**
+Of **1,000 requests**, **50 are urgent**.
 
 The model achieves **96% accuracy**.
 
-- What does always predicting “non-urgent” achieve?
-- What do we still need to know about missed urgent requests?
-- What results would connect false alarms to staff capacity?
+- What accuracy does always predicting **non-urgent** achieve?
+- Can we tell how many urgent requests the model missed?
+
+**What would you ask to see next?**
 
 ::: {.notes}
-Suppose 95 percent of the held-out requests are non-urgent, and our model achieves 96 percent accuracy. Is that enough to change triage?
+Suppose we've followed the evaluation plan and now receive this summary. Take a minute with your partner: is this enough to recommend introducing model-based flagging?
 
-Take about three minutes to discuss these questions. Start with the accuracy of always predicting non-urgent.
+[Pause for responses before advancing to the next slide.]
 
-[Allow discussion, then invite responses.]
-
-That baseline gets 95 percent. The model's one percentage point improvement doesn't tell us how many urgent requests it misses. We need the confusion matrix and urgent-class recall, along with precision and the number of requests staff would have to review at a proposed threshold.
-
-We'd also want uncertainty and results across relevant groups or conditions. We should choose the threshold using validation evidence, considering the consequences of missed requests and staff capacity. We can't calculate recall or precision from the supplied accuracy alone.
+Always predicting non-urgent gets 95 percent accuracy. The model improves on that by one percentage point, but accuracy alone doesn't tell us how many urgent requests it catches. We need the confusion matrix. Let's reveal it.
 :::
 
-## Write the recommendation {.slide-your-turn}
+## Reveal: which requests did it miss? {.slide-your-turn .smaller}
 
-Write **100–150 words** to the support manager:
+**Same 1,000 November requests, at the chosen threshold**
 
-1. Explain what the supplied evidence establishes.
-2. State one consequential limitation.
-3. Recommend a specific next action.
+| | Flagged for review | Not flagged | Total |
+|---|---:|---:|---:|
+| Actually urgent | 20 | 30 | 50 |
+| Actually non-urgent | 10 | 940 | 950 |
+| Total | 30 | 970 | 1,000 |
 
-**Would you change triage now? Why?**
+Calculate:
+
+- **Urgent recall:** what fraction of urgent requests were flagged?
+- **Precision:** what fraction of flagged requests were urgent?
+- **Workload:** how many requests enter the flagged-review queue?
 
 ::: {.notes}
-Now turn your analysis into a recommendation for the support manager. Write 100 to 150 words explaining what the evidence establishes, one consequential limitation, and a specific next action. Would you change triage now? Explain why.
+Here's the missing information. Take about two minutes to calculate urgent recall, precision, and the size of the flagged-review queue.
 
-[Allow about five minutes, including a brief share-out.]
+[Allow calculation, then invite responses.]
 
-One defensible recommendation is to gather more relevant evidence before changing routing. For example, staff could review the urgency definition, and we could run an evaluation that respects time and reports urgent recall and review workload against the existing process. We could assess predictions without letting them change actual routing yet.
+Recall is 20 out of 50, or 40 percent. The model fails to flag 30 of the 50 urgent requests. They remain in the existing process, where they might or might not receive timely attention.
 
-There are several reasonable recommendations. What matters is connecting your next action to the limits of the supplied evidence. Accuracy alone hasn't established that this model would improve triage.
+Precision is 20 out of 30, about 67 percent. Ten of the 30 flagged requests are non-urgent. The flagged-review workload is 30 requests per 1,000, including both true and false positives.
+
+Accuracy is still 960 out of 1,000, or 96 percent. Now we can see why that headline score wasn't enough: it concealed a low rate of catching urgent requests. These results still don't tell us whether flagging improves outcomes over the existing triage process.
 :::
 
-## 4. Change the question {.slide-your-turn}
+## Could a different threshold help? {.slide-your-turn}
+
+Staff can review up to **60 flagged requests per 1,000**.
+
+At the current threshold, the model flags **30** and catches **20 of 50 urgent requests**.
+
+- Would you investigate a **lower threshold**?
+- What **validation results** would you need before choosing it?
+
+**Capacity is a constraint. It does not establish usefulness.**
+
+::: {.notes}
+Take about two minutes to discuss whether you'd investigate a lower threshold and what evidence you'd need.
+
+[Allow discussion, then debrief.]
+
+A lower threshold is worth investigating: it can flag more requests and may catch more urgent ones, but it can also add false alarms. We don't know how many of either from this table.
+
+We'd compare urgent recall, precision, and total flagged volume across thresholds on validation data. We'd also consider how review time and the consequences of missed requests affect the decision. Having room for 60 reviews doesn't mean any threshold that produces 60 flags is useful.
+
+There's an important evaluation issue here. We've now seen November test results. If those results motivate changing the threshold, November has informed development. We can investigate using validation data, but we'd need fresh held-out evidence for the revised approach. We can't tune on November and keep treating its score as a final test.
+:::
+
+## 5. Recommend the next action {.slide-your-turn}
+
+**Should the team introduce model-based flagging in December?**
+
+Write three sentences to the support manager:
+
+1. **We recommend ___ .**
+2. **The evidence shows ___ , but does not establish ___  .**
+3. **Before changing triage, we need ___ .**
+
+Use the **missed urgent requests**, **review workload**, and **evaluation limits** to support your recommendation.
+
+::: {.notes}
+Take about three minutes to write your recommendation with your partner. Make a decision and connect it to the evidence we've accumulated.
+
+[Allow writing, then invite two pairs to share.]
+
+One possible response is: we recommend further evaluation before introducing model-based flagging. The current threshold catches 40 percent of urgent requests and flags 30 requests per 1,000, but these results don't establish an improvement over existing triage. Before changing the process, we need a validation comparison of thresholds and fresh evaluation of the selected approach, including review workload and timely attention to urgent requests.
+
+Other recommendations can be reasonable if they state what the proposed action is and acknowledge the missing evidence. A model getting 96 percent accuracy, or operating within staff capacity, doesn't by itself justify a change to triage.
+:::
+
+## What did you just demonstrate? {.slide-summary .smaller}
+
+| Your decision | Takeaway |
+|---|---|
+| Define urgency and the review action | The target must reflect the intended decision. |
+| Separate features from label evidence | Features must be available at prediction time. |
+| Evaluate on a later period | Evaluation should represent intended use. |
+| Examine missed requests and workload | Accuracy alone can hide consequential errors. |
+| Recommend a next action | Claims and actions must match the evidence. |
+
+::: {.notes}
+You've worked through an ML project as a sequence of connected decisions. We defined what a positive label means and what action a prediction triggers. We distinguished features from evidence used to construct labels. We designed an evaluation for future use and interpreted errors in terms of missed urgent requests and staff workload.
+
+Finally, you used that evidence to recommend what should happen next. This is the main lesson to take into a new project: connect a clearly defined decision to trustworthy evaluation and an evidence-based next action. The model and its score are parts of that argument.
+:::
+
+## Optional extension: discover themes {.slide-your-turn .slide-optional}
 
 The team also wants to **discover recurring themes**, but has no theme labels.
 
 - How does this differ from urgency prediction?
 - Which course methods could help?
-- How would staff assess the groups’ usefulness?
-- What would a group **fail to establish**?
+- How would staff assess whether the groups are useful?
+
+**A theme does not establish urgency or the cause of a complaint.**
 
 ::: {.notes}
-If we have time, let's change the question. The team now wants to discover recurring themes, but it has no theme labels. How does that change our approach?
+If time allows, here's a separate question using the same records. The team wants to discover recurring themes without predefined theme labels. What changes?
 
-[Allow about three minutes for discussion.]
+[Invite a brief discussion.]
 
-This is exploratory unsupervised work. We could use clustering or topic modeling on representations of the text. Staff could inspect representative requests and assess whether the groups are stable, cover useful issues, and support a particular action.
+This is exploratory unsupervised work. Clustering or topic modeling on text representations could suggest themes. Staff could inspect representative requests and assess stability, coverage, and usefulness for a particular action. We'd also consider privacy before sharing example messages.
 
-A group doesn't establish urgency, explain what caused a complaint, or reveal a customer's traits. The groups may also change with our representation and method. We'd need to consider privacy when sharing example messages for review.
-:::
-
-## What did you just demonstrate? {.slide-summary .smaller}
-
-| Your decision | Course ideas |
-|---|---|
-| Define the task and available features | Problem framing, targets, leakage |
-| Design splits and preprocessing | Generalization, pipelines, mixed data |
-| Compare models and errors | Baselines, validation, metrics |
-| Recommend a next action | Communication, limitations, ethics |
-| Explore themes | Unsupervised learning and interpretation |
-
-::: {.notes}
-Look at the decisions you just made. Defining the task brought together problem framing, targets, and leakage. Designing the split and preprocessing used our ideas about generalization and pipelines. Comparing errors required baselines, validation, and suitable metrics.
-
-Your recommendation also required communication and judgment about limitations and consequences. When we changed the question to themes, you recognized a role for unsupervised learning.
-
-That's a substantial part of an ML project. Implementing the workflow would give us another kind of evidence. A useful next step would be to build it on suitable data and ask whether the observed errors change your recommendation.
+The groups depend on our representation and method. They don't establish urgency, explain causes, or reveal customer traits. This would be a different project with its own definition of success.
 :::
 
 # Taking the course forward
