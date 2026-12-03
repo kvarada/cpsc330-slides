@@ -63,6 +63,8 @@ I'll also be holding office hours today from 2:30 to 4 in my office, ICCS 237.
 
 ## Today’s goals {.slide-goals}
 
+Try this app on your computer: https://three30-moment-predictor.onrender.com/
+
 1. **Reuse a fitted pipeline** without training it again.
 2. **Serve predictions to people and programs** through a web form and JSON API.
 3. **Distinguish service operation from model usefulness.**
