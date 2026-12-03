@@ -8,7 +8,7 @@ format:
     slide-number: true
     slide-level: 2
     title-slide-attributes:
-      data-notes: "Connect responsible use to deployment, demonstrate the HappyDB web interface and API, and bring the course together through the support-request activity. Allow 20–25 minutes for the activity; the curl client example is optional."
+      data-notes: "Welcome to our final lecture. Today we’ll make a fitted model available through a web form and an API, then bring the course together by designing a workflow for a new problem."
     theme: [slides.scss]
     center: true
     logo: img/UBC-CS-logo.png
@@ -42,7 +42,11 @@ moments = moments.dropna(subset=["cleaned_hm", "ground_truth_category"])
 ![](img/inukshuk.jpeg){.nostretch fig-align="center" width="500px"}
 
 ::: {.notes}
-Take a few comfortable breaths and let your attention come back to the room. This is our last lecture together: we will make a model accessible, then reflect on what you can now explain and decide.
+Let's take a moment to settle in. Take a few comfortable breaths, and bring your attention back to the room.
+
+[Pause.]
+
+Today is our last lecture together. We'll look at how someone can use a model outside a notebook, and then you'll bring together what you've learned by proposing a workflow for a new problem.
 :::
 
 ## Announcements
@@ -52,7 +56,9 @@ Take a few comfortable breaths and let your attention come back to the room. Thi
 - I'll be holding OH today from 2:30 to 4 in my office, ICCS 237.
 
 ::: {.notes}
-Confirm the announcements before class. The office-hour time is specific to today.
+It's our last lecture! Before we get started, a couple of reminders. Homework 9 is due this Friday, December 4, at 11:59 PM. There are no late submissions for this one, so please plan ahead.
+
+I'll also be holding office hours today from 2:30 to 4 in my office, ICCS 237.
 :::
 
 ## Today’s goals {.slide-goals}
@@ -63,7 +69,9 @@ Confirm the announcements before class. The office-hour time is specific to toda
 4. **Justify an ML workflow** and recommend a next action.
 
 ::: {.notes}
-Chapter 22 asked whether a model should be used for a proposed decision. Suppose we have a suitable use and enough evidence to try it. How can someone use our model without opening our notebook? We will demonstrate that change, then use a project activity to connect the course's ideas.
+Last lecture, we asked whether a model should be used for a particular decision. Today, suppose we've identified a suitable use and have enough evidence to try it. How do we let someone use our model without opening our notebook?
+
+We'll reuse a fitted pipeline and make its predictions available through a web form and an API. We'll also ask how we can tell whether the service is running properly and whether its predictions are useful. Then you'll practice explaining and defending a workflow of your own.
 :::
 
 ## A tagging feature for a journal
@@ -82,7 +90,11 @@ We will prototype **category suggestions** for positive experiences.
 ::::
 
 ::: {.notes}
-The image illustrates a writer recording “I finished a difficult assignment,” receiving an achievement suggestion, and accepting or correcting it. Its category menu is illustrative, not the exact HappyDB label set. The larger application could store entries and dates, allow tag corrections, and display weekly or monthly patterns. Mood could be recorded separately by the writer. Those are future application features. Our data contain happy moments, so we have no evidence yet for sad, stressful, or neutral entries. The classifier does not estimate mood, summarize a day, or establish that activities cause mood changes. Use fictional entries during the demonstration.
+Imagine a journal that suggests a category for a positive experience. Here, someone writes, “I finished a difficult assignment,” and the interface suggests Achievement. The writer can accept that suggestion or change it. The menu in this illustration isn't the exact set of labels we'll use.
+
+A larger journal app might store entries, let writers correct tags, or show patterns over time. Today, we're building just the category suggestion. Our data describe happy moments, so we don't yet have evidence for sad, stressful, or neutral entries. We're also not predicting mood or claiming that an activity causes someone to feel a certain way.
+
+For the demo, let's use fictional entries rather than personal journal entries.
 :::
 
 ## HappyDB corpus {.smaller}
@@ -105,9 +117,13 @@ examples.style.hide(axis="index").set_properties(**{
 **Multiclass classification:** seven recorded categories.
 
 ::: {.notes}
-HappyDB contains short descriptions paired with recorded categories. The table shows the first five complete rows from the corpus, with full text and no truncation, to introduce the input and target. Keep rows with both cleaned_hm and ground_truth_category available. This is a schema illustration; hold out test data before exploring data to make modeling decisions. Categories have unequal frequencies, so a majority-class baseline can achieve nontrivial accuracy without recognizing the others. Overall accuracy can conceal weak performance on less common categories.
+We'll use HappyDB, which pairs short descriptions of happy moments with recorded categories. Each row gives us an input, the text, and a target, the category. There are seven categories, so this is multiclass classification.
 
-The complete data and application walkthrough is in Chapter 23: https://ubc-cs.github.io/cpsc330-book/book/23_deployment-conclusion.html.
+These first five complete rows show us the format. Before we explore patterns to make modeling choices, we'll hold out our test data.
+
+One thing to watch is that the categories have different frequencies. A model can get some accuracy just by always choosing the most common category. And a good overall accuracy can still hide poor predictions for less common categories.
+
+The full walkthrough is in Chapter 23 if you'd like to follow along later.
 :::
 
 ## Protect the test set
@@ -123,10 +139,10 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 This split assesses new descriptions from this dataset.
 
-**What changes if we want to assess entirely new writers?**
-
 ::: {.notes}
-Hold out the test set before exploring data to make modeling decisions. This stratified random split assesses new descriptions from this dataset, potentially including writers represented in training. For entirely new writers, keep writers separate across training and evaluation. Neither split establishes performance in another language or population.
+First, we separate the text from the target and hold out 20 percent for testing. Stratification keeps the category proportions approximately similar across the two sets.
+
+We'll use the training data for model selection and keep the test set untouched until our choices are fixed. This gives us an evaluation on held-out descriptions from this dataset. Let's start by establishing a baseline.
 :::
 
 ## Compare a baseline and a pipeline
@@ -144,7 +160,9 @@ print('Baseline mean cv score: ', baseline_cv['test_score'].mean())
 Learn the vocabulary **inside each training fold**.
 
 ::: {.notes}
-Use the same folds for the baseline and model search. The imports and full executable sequence are in Chapter 23. Passing the pipeline into the search prevents held-out fold text from influencing the vocabulary. The stop-word choice is fixed here but could also be investigated during development.
+Before training a text classifier, let's establish a baseline. This dummy classifier always predicts the most frequent category. Its cross-validation score tells us what we can achieve without using the words at all.
+
+We'll use these same three folds for our model search. When we add the vectorizer, we'll put it inside the pipeline so that each fold learns its vocabulary using only that fold's training data. The validation text must stay out of that learning step.
 :::
 
 ## Tune four candidates {.smaller}
@@ -169,7 +187,11 @@ final_model = search.best_estimator_
 500 most frequent terms or the full vocabulary; two values of `C`.
 
 ::: {.notes}
-The following slides display ranked cv_results_ and the baseline-versus-selected-pipeline CV comparison computed during rendering. The search is intentionally small. CountVectorizer keeps its default unigram representation. max_features=500 keeps the 500 most frequent terms learned within each training fold; None imposes no vocabulary cap. A smaller vocabulary can reduce artifact size and prediction cost; validation accuracy helps assess the trade-off. With default refit=True, GridSearchCV selects by mean validation accuracy and refits the chosen pipeline on all X_train. final_model is already fitted: there is no need to call fit again. The original pipe_lr passed to the search is not the fitted selected artifact.
+Our pipeline combines a count vectorizer with logistic regression. We're trying four combinations: two vocabulary sizes and two values of C.
+
+With max_features set to 500, the vectorizer keeps the 500 most frequent terms in the training fold. With None, there's no vocabulary cap. We're using single words as features. A smaller vocabulary may make the saved model smaller and predictions cheaper, so validation helps us assess that trade-off.
+
+GridSearchCV compares the four candidates using the same folds. By default, it then refits the winner on all of X_train. That means final_model is already fitted. We don't need to fit it again, and the original pipe_lr object isn't the fitted winner we want to save.
 :::
 
 ## Cross-validation results {.smaller}
@@ -189,11 +211,7 @@ cv_results.style.hide(axis="index").format({
 })
 ```
 
-::: {.notes}
-These values are computed by the preceding four-candidate search. All candidates use the same three validation folds. Ask what mean_test_score means before continuing.
-:::
-
-## Compare validation accuracy
+**Baseline versus selected pipeline**
 
 ```{python}
 pd.DataFrame({
@@ -202,14 +220,16 @@ pd.DataFrame({
 }).T.style.format("{:.4f}")
 ```
 
-```{python}
-print("Selected parameters:")
-for parameter, value in search.best_params_.items():
-    print(f"{parameter}: {value}")
-```
-
 ::: {.notes}
-Selection used training-data validation, not the final test set. GridSearchCV has already refitted the selected pipeline on X_train.
+Here are the four candidates, ranked by mean validation accuracy. Before we interpret them, what does mean_test_score mean here?
+
+[Pause for responses.]
+
+Despite the name, it's the mean score on the held-out validation folds inside the search. It isn't the score on our final test set. Every candidate used the same three folds, which makes the comparison easier to interpret. The top-ranked row shows the selected parameter combination.
+
+The second table compares that selected pipeline with our majority baseline. This lets us see what the text model adds over always predicting the most common category.
+
+We've used only the training data to make this choice. GridSearchCV has already refitted the selected pipeline on all of X_train. Our final test set is still untouched. Now we're ready to use it.
 :::
 
 ## Evaluate once on the held-out test set
@@ -227,7 +247,11 @@ pd.DataFrame.from_dict(
 ```
 
 ::: {.notes}
-Our choices are now fixed. These are real held-out results for the chapter's split and current software environment. If they lead us to revise our choices, this test set has informed development and fresh evaluation evidence is needed. Overall accuracy alone does not describe errors across categories.
+We've fixed our choices, so now we evaluate on the held-out test set. We fit the baseline on the training data and compare its predictions with those from our already fitted pipeline.
+
+These scores estimate performance for this split and evaluation setup. They don't tell us everything about errors across the seven categories.
+
+Suppose seeing this result makes us change the model. We can do that, but then this test set has influenced development. We'd need fresh evaluation evidence for the revised approach.
 :::
 
 ## Try a prediction
@@ -241,7 +265,11 @@ final_model.predict([text])[0]
 **How could someone use this without opening our notebook?**
 
 ::: {.notes}
-This output comes from the fitted selected pipeline. The model receives a collection containing one string. A category is a suggestion, not an objective account of someone's experience.
+Let's give the fitted pipeline a new sentence: “I had a lovely dinner with my friends.” We pass a list containing one string, because predict expects a collection of examples.
+
+The pipeline transforms the text using its fitted vocabulary and then returns a category. That category is a suggestion the writer can review.
+
+So far, all of this happens in our notebook. How could someone else use this feature?
 :::
 
 ## iClicker: The model works in the notebook. Now what? {.slide-your-turn .smaller}
@@ -256,9 +284,13 @@ A friend wants to try your journal-tagging feature. A colleague wants to integra
 - **D.** Use the same fitted pipeline behind both the web page and the API.
 
 ::: {.notes}
-Correct answers: A, B, and D. A browser interface lets the friend try the feature without installing development tools. An API gives the colleague's program a structured way to send text and receive a category. Both interfaces can call the same fitted pipeline; what changes is how input reaches it and how output returns. Retraining before each prediction is unnecessary: load the fitted pipeline and call predict.
+Think about the two users here. Your friend wants to try the feature, and your colleague wants to call it from another application. Which options meet those needs? Select all that apply.
 
-This leads into deployment and the one-app, two-interfaces walkthrough. We will build a web interface and a JSON API in the same Flask application.
+[Pause for voting.]
+
+The answers are A, B, and D. A web page gives your friend a place to enter text and read the result. An API lets your colleague's program send text and receive a structured response.
+
+Both can use the same fitted pipeline. We change how the input arrives and how we return the output. We don't retrain before each prediction. Let's build those two interfaces in one Flask application.
 :::
 
 ## What is deployment?
@@ -270,7 +302,9 @@ This leads into deployment and the one-app, two-interfaces walkthrough. We will 
 Making a model accessible does not establish that its predictions are suitable for every use.
 
 ::: {.notes}
-Connect to Chapter 22: we still need a justified purpose and suitable evidence. Saving a file is one piece; a saved artifact alone does not supply an interface or operating responsibilities.
+Deployment means making a system available in the environment where people or programs will use it. For our example, we'll save the fitted pipeline, build an application around it, and run that application on a hosted server.
+
+The saved file is only part of the system. We also need a way to receive input, return predictions, and keep the service operating. And the question from last lecture still applies: do we have a justified purpose and suitable evidence for using these predictions? Making the model accessible doesn't answer that question.
 :::
 
 ## iClicker: What goes in the deployment package? {.slide-your-turn .smaller}
@@ -286,14 +320,18 @@ Your classifier works in your notebook. Tomorrow, the notebook and training data
 - **E.** The prediction code and compatible software dependencies
 
 ::: {.notes}
-Correct answers: A, B, and E. The fitted classifier needs its coefficients, intercepts, and category-label mapping. The fitted vectorizer must transform new text using the original vocabulary, feature indices, and preprocessing settings. The app also needs prediction code and a compatible software environment to use those fitted objects.
+Tomorrow, the notebook and training data will be unavailable. What must we keep so the application can make the same predictions for new text?
 
-The original training examples and cross-validation scores are not required to compute predictions with this fitted pipeline. They may matter for reproducibility, documentation, or later development, but this question concerns inference without retraining.
+[Pause for voting.]
 
-Save the complete fitted selected pipeline, and preserve its serving environment. A fresh vectorizer fitted on incoming messages could produce a different number of features or assign different words to the same indices. Preserving only the classifier would therefore be insufficient.
+The answers are A, B, and E. We need the fitted classifier, including its learned weights and label mapping. We also need the fitted vectorizer, including its vocabulary and feature indices. Finally, we need the prediction code and compatible software dependencies.
+
+Imagine fitting a new vectorizer on incoming messages. A column could now represent a different word, or the number of columns could change. The classifier's weights would no longer match the features it learned from.
+
+Training examples and cross-validation scores may matter for documentation or future development, but this fitted pipeline can compute predictions without them. Saving the complete pipeline keeps the transformation and classifier together.
 :::
 
-## Save the selected pipeline {.smaller}
+## Save the selected pipeline
 
 ```python
 joblib.dump(final_model, "web_application/moment_predictor.joblib")
@@ -309,7 +347,13 @@ model.predict([text])[0]
 - Load trusted artifacts and keep software versions consistent.
 
 ::: {.notes}
-This example is display-only and is not executed during rendering. When running it in the chapter, the web_application directory must exist and the path is relative to book/. For the Flask demo, place this artifact beside app.py and keep serving dependencies consistent with this training environment. Save final_model, not the original pipeline passed into GridSearchCV. Joblib loading can execute code; use a trusted artifact and record compatible dependencies. We deploy the training-set-fitted artifact that we evaluated. Refitting on all appropriate labelled data after development would produce a different artifact; the earlier score is not a fresh measurement of that artifact.
+Here's how we save the selected pipeline with joblib and load it again. Loading restores the fitted objects. It doesn't run training again.
+
+The assertion checks that the loaded pipeline gives the same prediction as the original for this example. Notice that we're saving final_model, the fitted winner from our search.
+
+When you run this example, create the web_application directory first. In the textbook, this path is relative to the book directory. For the app, we'll place the artifact beside app.py.
+
+Only load artifacts you trust, because joblib loading can execute code. We also need compatible software versions. We'll deploy the training-set-fitted artifact we just evaluated. If we later refit on more labelled data, we'll have a different artifact, and our earlier test score won't be a fresh measurement of it.
 :::
 
 # One app, two interfaces
@@ -324,7 +368,11 @@ This example is display-only and is not executed during rendering. When running 
 **One Flask app and one fitted pipeline serve all four combinations.**
 
 ::: {.notes}
-Flask is a Python web framework for receiving web requests and returning responses. Browser code displays a form; Flask runs on the server and calls the scikit-learn pipeline. Python requests and curl are API clients, not separate deployment methods. First demonstrate both interfaces locally, then repeat both on Render.
+There are two choices in this table: where the application runs, and how we access it. Locally, a person can use the browser form and a program can call the API. Once hosted, both interfaces are available through the hosted address.
+
+Flask is the Python web framework that receives requests and returns responses. It runs on the server and calls our scikit-learn pipeline. The browser displays the form. Python requests and curl are clients that can call the API.
+
+We'll try both interfaces locally first, then use the same application on Render.
 :::
 
 ## Shared prediction function and web form {.smaller}
@@ -367,9 +415,13 @@ def predict_moment(text):
 ::::
 
 ::: {.notes}
-These are shortened teaching excerpts; the complete app is in Chapter 23 and the deployment example. It imports Path, joblib, and Flask tools and defines app = Flask(__name__). The fitted pipeline loads once relative to app.py. Both routes call predict_moment; there is no training inside a request and user text need not be stored in a session. Validation rejects missing, blank, non-string, or overlong input, but valid text can still be outside the model's evaluated scope.
+On the left is the prediction function both interfaces will call. We load the saved pipeline once when the application starts. For each request, we validate the text and call predict. There's no training inside the request.
 
-The form posts to /. Its name="text" matches the field read by the browser route. Flask inserts the supplied values into the template and escapes inserted HTML values. The full template includes instructions, styling, and a 5000-character maximum. The error wording is shortened here.
+The validation checks for a nonempty string and limits its length to 5,000 characters. Passing those checks doesn't tell us whether the text fits the model's evaluated scope.
+
+On the right is the HTML form. When someone submits it, the browser sends the text field to the slash route. Flask renders the template with either a prediction or an error. The template escapes inserted HTML values.
+
+These are shortened excerpts. Chapter 23 has the complete app, including imports and setup. The important connection here is that both interfaces will share this prediction function.
 :::
 
 ## Use the browser interface locally {.smaller}
@@ -413,9 +465,15 @@ Enter a fictional moment and select **Predict category**.
 ::::
 
 ::: {.notes}
-The route associates / with index. GET displays the page; POST reads the form field, calls the shared prediction function, and renders the same template with a prediction or error. Demonstrate the actual browser form alongside this slide rather than a second code walkthrough.
+Let's try the browser interface. From the textbook repository root, uv sync installs the dependencies, and uv run starts the application in that environment. We need the saved model artifact in place first.
 
-Generate the saved artifact first. uv sync installs textbook dependencies into .venv; uv run uses that environment without manual activation. Keep the server running for the API demo. Ctrl+C stops it. If port 5000 is occupied, stop the earlier process or run uv run python -m flask --app book/web_application/app.py run --port 5001 and use that URL. The standalone example repository has its own README instructions.
+[Start the local server and open http://127.0.0.1:5000.]
+
+Opening the page sends a GET request, which displays the form. I'll enter a fictional happy moment and select Predict category.
+
+[Submit the form.]
+
+That sends a POST request. Flask reads the text field, calls our shared prediction function, and returns the page with a prediction or error. I'll leave the server running so we can call the API next. When we're finished, Control-C stops it.
 :::
 
 ## Use the JSON API locally {.smaller}
@@ -464,9 +522,17 @@ Example response:
 **200:** prediction. **400:** invalid input; try `json={}`.
 
 ::: {.notes}
-Keep the Flask server running and use a separate notebook or Python session for the client. request.get_json reads the body, the object check makes invalid input manageable, and jsonify returns JSON. Both routes call the same model function. response.json() converts the returned JSON to a dictionary; the displayed response is illustrative and depends on the saved artifact. These examples are display-only during slide rendering.
+Now let's use the same server from a separate Python session. The client sends a POST request to slash predict, with a JSON object containing the text.
 
-Compare the category with the browser form for the identical input. Next send json={} and inspect response.status_code and response.json() before calling raise_for_status; expect 400 and a useful error. Success establishes request handling for these inputs, not general prediction quality.
+On the server, we read the JSON, check that it's an object, and pass its text value to the same prediction function. jsonify sends a JSON response back. On the client, response.json converts that response into a Python dictionary. The category shown here is illustrative and depends on the saved artifact.
+
+[Send the request, then try the identical text in the browser.]
+
+The two interfaces should return the same category for the same input and model. Now let's send an empty object.
+
+[Send json={} and inspect status_code and json() before calling raise_for_status.]
+
+We expect a 400 response and an error message. raise_for_status would raise an exception for that response. These checks show that the app handles these requests. We still need separate evidence about prediction quality.
 :::
 
 ## Another API client: curl {.slide-optional}
@@ -485,14 +551,20 @@ Example response:
 
 **Same endpoint, same model.** `curl` displays JSON text; Python’s `.json()` returns a dictionary.
 
+Any language that can make an HTTP request could use this interface.
+
 ::: {.notes}
-Optional client example. -X specifies POST, -H identifies JSON, and -d supplies the body. The category depends on the artifact. Any language that can make an HTTP request can be a client. Streamlit and Gradio are alternative interface tools; Flask makes routes, requests, and responses explicit here.
+Here's another way to call the same API from a terminal. curl sends the HTTP request. The X option specifies POST, the header identifies the body as JSON, and the d option supplies that body.
+
+[Optionally run the command.]
+
+We're using the same endpoint and fitted model. curl displays JSON text, while the Python client's json method gives us a dictionary. Any language that can make an HTTP request could use this interface.
 :::
 
 ## Deploy and use it on Render {.smaller}
 
 1. Create a GitHub repo for your app, or fork the [deployment example](https://github.com/kvarada/ml-deployment-example).
-2. On Render: **New → Web Service**; connect the repository and branch as a **Python web service**.
+2. On Render: **New $\to$ Web Service**; connect the repository and branch as a **Python web service**.
 
 | Setting | Value |
 |---|---|
@@ -508,15 +580,19 @@ Optional client example. -X specifies POST, -H identifies JSON, and -d supplies 
 **API:** change the client URL to `https://three30-moment-predictor.onrender.com/predict` and use `timeout=60`.
 
 ::: {.notes}
-The same deployment serves the form and /predict; no extra API deployment is needed. Use the course URL for the demonstration or substitute your own dashboard URL. Repeat the same fictional text in the form and Python or curl client, compare categories, and test json={} for a 400 response. An idle service may need startup time; open its page and wait if a request times out. The client remains on our computer while Flask and the pipeline run on Render.
+Now let's move the application to a hosted server. We can create a repository containing the app or fork the deployment example linked here. That repository needs app.py, the trusted model artifact, requirements.txt, the Python version file, and the templates directory. We don't need to upload the training data or the whole textbook.
 
-The example README covers standalone local running. Include app.py, the trusted fitted artifact, requirements.txt, .python-version, and templates/home.html. Keep templates beside app.py and dependencies compatible; do not upload the textbook or training data. Check ignore rules for the artifact. Leave Root Directory blank for the standalone repo, rather than entering book/web_application. Render builds its environment with pip, not the textbook's uv environment. Consult the chapter's linked documentation for current plans and costs.
+On Render, we connect the repository as a Python web service. For the standalone example, the root directory stays blank. The build command installs the requirements, and the start command runs the app with Gunicorn. In app:app, the first app names the Python module and the second names the Flask object. The bind setting lets Render route requests to its assigned port.
 
-Gunicorn runs Flask as a hosted service: app:app names the module and Flask object, and the bind setting accepts routed requests on Render's port. The service loads the artifact; it does not train. These details need not be a separate teaching segment.
+[Open the hosted web form and submit a fictional moment.]
 
-Troubleshooting: package failures belong in build logs; missing models and version mismatches often occur at startup. TemplateNotFound means checking templates/home.html beside app.py. No open port means checking the Gunicorn bind address and PORT. Unexpected categories call for comparing exact input, artifact, and dependencies with the local app before changing hosting settings. Record code and model versions together; repository changes may trigger deployment. Stop or remove a demo service when finished.
+The form works the same way, but Flask and the model now run on Render. Our browser is still the client. For the Python client, we change the URL to the hosted slash predict address and allow a longer timeout. An idle service may take time to start.
 
-Full walkthrough: https://ubc-cs.github.io/cpsc330-book/book/23_deployment-conclusion.html#deploy-on-render-and-use-the-web-interface.
+[Send the same text through the hosted API, then try an empty JSON object.]
+
+One deployment serves both interfaces. If something fails, the logs help us locate the problem: dependency installation during the build, model loading at startup, or a missing template when serving the page. For an unexpected category, compare the exact input, model artifact, and dependencies with the local version.
+
+Keep code and model versions traceable together. Repository changes may trigger another deployment, and check the linked documentation for current plans and costs. The chapter has the full walkthrough if you'd like to repeat this yourself.
 :::
 
 # Beyond the demo
@@ -535,11 +611,11 @@ Choose based on **traffic, response time, hardware, privacy, cost, and existing 
 Predictions might be requested **online**, generated in **scheduled batches**, or computed **on a device**.
 
 ::: {.notes}
-Connect the Flask/Render walkthrough to broader deployment choices without introducing another setup tutorial. Cloud Run is a managed application platform supporting services and jobs; SageMaker AI provides ML-focused inference infrastructure and several endpoint options. These are examples, not a ranking or an exhaustive list.
+The same pattern applies on other platforms: package a model with its dependencies, run predictions, and maintain the service. Cloud Run provides managed infrastructure for applications and APIs. SageMaker AI offers infrastructure focused on machine learning inference, including managed prediction endpoints.
 
-Render also supports real applications. The distinction is the system's requirements, rather than a demo platform versus a real platform. Consider expected traffic, latency, compute needs, privacy and data-location constraints, costs, and infrastructure the organization already maintains. More infrastructure brings more configuration and operating decisions; changing the host does not establish model usefulness.
+The choice depends on what the system needs. How much traffic do we expect? How quickly must it respond? Does it need special hardware? Where can the data go, and what can we afford? The infrastructure an organization already uses also matters. Render can support real applications too.
 
-Deployment also need not mean a browser app: an online service predicts when requested, a scheduled batch can generate nightly forecasts, and an on-device model avoids a network request. An API describes how programs communicate, rather than a separate scheduling strategy. Whatever the platform, preserve compatible artifacts and dependencies, plan failures and updates, and monitor both service operation and prediction usefulness.
+Deployment can take other forms. We might generate predictions in a nightly batch or run a model directly on a device. Whatever we choose, we still need to manage failures and updates, and assess whether the predictions help with the intended task.
 :::
 
 ## A running service can make poor predictions {.slide-your-turn .smaller}
@@ -557,14 +633,18 @@ The service responds quickly and assigns each entry a HappyDB category.
 - What should the app do before extending beyond positive moments?
 
 ::: {.notes}
-This scenario extends the journaling example beyond its intended scope. The classifier was trained on descriptions of happy moments and must choose among its learned categories, even when none is suitable. These statements describe worry and an uneventful day; do not invent specific model outputs or assume a category is justified simply because the model returns it.
+Suppose we extend the journal app to accept every kind of daily experience. Someone writes, “I'm worried about losing my job,” or “Nothing much happened today.” The server responds quickly and returns a HappyDB category.
 
-Successful, fast responses show that the software handles requests; they do not establish that the predictions are useful. Before supporting broader journal entries, define the expanded task and suitable categories with intended users, collect representative data, and evaluate performance and consequential errors. An option to decline a prediction may also be appropriate, but its behavior needs evaluation. Meanwhile, keep the interface explicit about its positive-moment scope rather than presenting it as a general journal or mood classifier.
+Does that mean the model is working well? Take a moment to discuss why these predictions might be inappropriate and what we'd need before expanding the app.
 
-A change in inputs prompts investigation; it does not itself quantify prediction error. The chapter's Exercise 23.1 uses a language-shift example to make the same distinction between software operation and model usefulness.
+[Pause for discussion.]
+
+The classifier learned categories for happy moments. It still has to choose one of those categories for these entries, even if none fits. A quick response tells us the software handled the request. It doesn't establish that the category is useful.
+
+Before expanding, we'd need to define the new task and suitable categories with intended users, collect representative data, and evaluate consequential errors. We might also want the app to decline some predictions, but we'd need to evaluate that behavior too. For now, the interface should clearly ask for positive moments.
 :::
 
-## Monitor operation and usefulness {.smaller}
+## Monitor operation and usefulness
 
 :::: {.columns}
 ::: {.column width="50%"}
@@ -583,10 +663,14 @@ A change in inputs prompts investigation; it does not itself quantify prediction
 :::
 ::::
 
-**An input change prompts investigation; it does not measure accuracy.**
+**Changes in incoming data can flag potential problems. Measuring accuracy requires labelled outcomes.**
 
 ::: {.notes}
-Outcomes can arrive late or only for selected cases. A responsive service is useful operational evidence but cannot replace evaluation of predictions. Investigate the purpose, target, collection process, and consequences as well as scores. New evidence might justify retraining, changing the workflow, or withdrawing the system. Automatically retraining on whatever arrives can preserve or amplify problems.
+Once the service is running, we need evidence about both operation and usefulness. Operational monitoring tells us whether requests succeed, how long they take, and whether we're handling inputs properly.
+
+To assess usefulness, we need appropriate outcomes and comparisons. What errors occur, for whom, and under what conditions? What happens when someone acts on a prediction?
+
+Outcomes may arrive late, or we may only observe them for selected cases. A change in incoming text can prompt an investigation, but it doesn't directly measure accuracy. Depending on what we learn, we might retrain, change the workflow, or withdraw the system. Automatically retraining on whatever arrives can carry existing problems forward.
 :::
 
 ## Plan for failures and changes {.slide-summary}
@@ -600,26 +684,39 @@ Outcomes can arrive late or only for selected cases. A responsive service is use
 **Knowing what you can responsibly claim is part of building the system.**
 
 ::: {.notes}
-A happy-moment classifier does not become a reliable mood tracker just because we put it online. Connect this takeaway to the broader-journal-entry scenario.
-Depending on consequences, a fallback might queue a request, use an agreed alternative, or route it to a person. Someone needs time and authority to respond. The model version should be traceable to training and evaluation. A working demo is a starting point for these responsibilities, not evidence they have been met.
+Before relying on a deployed system, we need a plan for what happens when it fails or changes. Keep the code, model artifact, dependencies, and evaluation record connected so we can trace a prediction to a version.
+
+Specify the expected inputs and outputs, and the scope we've evaluated. Decide what users should see if the input is invalid or the model is unavailable. Depending on the application, we might queue the request or route it to a person.
+
+Someone also needs responsibility and time for monitoring, updates, and rollback. Access, logs, and personal information need deliberate handling. Our happy-moment classifier doesn't become a reliable mood tracker simply because we put it online. What we can responsibly claim remains tied to the evidence.
 :::
 
 ## Course evaluations (~15 minutes)
 
-[Open course evaluations in Canvas](https://canvas.ubc.ca/courses/170662/external_tools/53187)
+[Open course evaluations in Canvas](https://canvas.ubc.ca/courses/190981/external_tools/53187)
+
+- What worked well for you?
+- What got in the way of your learning?
+- What specific changes in the course would help you learn more effectively?
 
 Your **concrete, constructive feedback** helps us improve the course and support instructors and TAs.
 
 Thank you for taking the time ♥️
 
 ::: {.notes}
-Confirm that this Canvas link is correct for the current section before class. Allow approximately 15 minutes. Preserve time for the synthesis activity; the optional curl client example can be skipped.
+Let's take about 15 minutes for course evaluations. You can open them through the Canvas link on this slide.
+
+I'd appreciate concrete feedback about what helped you learn and what could improve. Examples are especially useful for understanding your experience and supporting the instructors and TAs. Thank you for taking the time.
+
+[Allow approximately 15 minutes.]
 :::
 
 # Your first ML project
 
 ::: {.notes}
-Allow 20–25 minutes for the support-request activity, corresponding to Exercises 23.2–23.5. Suggested allocation: task definition 4 minutes, evaluation and leakage 6, metrics and recommendation 8, optional themes 3, and brief debrief. Students can work in pairs. Reveal discussion answers orally using these notes after students have attempted each stage.
+For our final activity, you'll work through a new ML problem with a partner. We'll spend about 20 to 25 minutes defining the task, designing an evaluation, and writing a recommendation.
+
+You don't need to write code or find a single best algorithm. I want you to explain choices that someone else could implement and assess. We'll discuss each stage before moving on.
 :::
 
 ## The support-request scenario {.slide-your-turn}
@@ -633,7 +730,9 @@ Some customers submit several requests.
 **Your job: recommend a workflow and a next action.**
 
 ::: {.notes}
-This is a constructed teaching scenario, not a report of an evaluated system. No executable code or single best algorithm is required. Make the proposal concrete enough that someone could implement and assess it. Resist choosing a model before defining the decision.
+A support team wants to identify requests that need urgent attention, starting next month. It has historical records with submission times, customer IDs, messages, account information, and eventual resolutions. Some customers appear more than once.
+
+This is a fictional scenario. Your job is to recommend a workflow and a next action. Before choosing an algorithm, we need to understand what urgent means and what the team would do with a prediction.
 :::
 
 ## Which requests would you prioritize? {.slide-your-turn .smaller}
@@ -652,7 +751,13 @@ This is a constructed teaching scenario, not a report of an evaluated system. No
 **What additional information would you need?**
 
 ::: {.notes}
-These are the chapter's four fictional records, with account details shortened for display. All timestamps share a time zone. C104 appears twice. Emphatic wording need not mean serious consequences. Do not infer a definitive urgency label from these messages alone. Four examples are insufficient to train or evaluate a useful model. Account information is what was known at submission.
+Read these four requests. Which would you prioritize, and what else would you want to know before deciding?
+
+[Pause for responses.]
+
+Notice that the same customer appears twice. Also notice the word URGENT in the dashboard colour request. Emphatic wording alone doesn't tell us the consequences of waiting.
+
+We might want more context about the payment failure or the unexpected password notification. These messages alone don't give us definitive urgency labels. The account information shown here was available at submission, and all timestamps use the same time zone. These four examples help us discuss the task, but they're far too few to train or evaluate a useful model.
 :::
 
 ## What was known when? {.slide-your-turn .smaller}
@@ -666,23 +771,60 @@ These are the chapter's four fictional records, with account details shortened f
 
 Could resolutions help construct **training labels**?
 
-Could they be **inputs at submission**?
+Could they be used as **features at submission time**?
 
 ::: {.notes}
-A resolution is not automatically a definition of urgency. It may help a documented retrospective label assessment, but introduces limitations of historical investigation and recording. The resolution is unavailable to an immediate prediction, so using it as a feature leaks future information. Keep this distinction between evidence for labels and prediction-time inputs explicit as students define the task.
+Now we can see what happened later. Could these resolutions help us construct training labels? Could we use them as inputs when a request arrives?
+
+[Pause for responses.]
+
+The resolutions may provide evidence for a retrospective urgency assessment, if we define and document that assessment carefully. But they reflect what staff investigated and recorded, and a resolution doesn't automatically define urgency.
+
+They also weren't available at submission. Using them as features for an immediate prediction would leak future information. Evidence we use to construct a label can be different from information available as an input.
+:::
+
+## iClicker: How should we label urgency? {.slide-your-turn .smaller}
+
+We want to identify requests where **delaying attention could have serious consequences**.
+
+**Which is the best starting approach for constructing training labels?**
+
+- **A.** Label requests urgent if staff historically responded within one hour.
+- **B.** Use the urgency level selected by the requester at submission.
+- **C.** Ask support staff to label requests using their own judgment, without shared criteria.
+- **D.** Develop criteria with support staff and affected users, then have trained reviewers label requests and discuss disagreements.
+
+::: {.notes}
+Before we define the rest of the task, let's choose how we would construct the target. We care about the consequences of delaying attention. Which approach gives us the best starting point for labels that reflect that goal?
+
+[Pause for voting.]
+
+D is the best starting approach. We need a shared definition grounded in the consequences of delay, with input from support staff and the people affected. Reviewers can apply those criteria to examples and discuss disagreements. We'd still need to check consistency and whose experiences the criteria capture.
+
+A measures how quickly the team responded. That can depend on staffing, time of day, or which customers received priority. An urgent request that staff missed could receive a non-urgent label under this rule.
+
+B gives us the requester's assessment, which can be valuable evidence. But people may interpret urgency differently, and that assessment alone may not match the team's intended decision. If collecting and acting on self-reported urgency already meets the need, we should also ask whether a model adds value.
+
+C uses relevant expertise, but without shared criteria, reviewers may apply different definitions. Staff judgment is useful evidence, and documenting and reviewing the criteria makes the target easier to assess.
+
+Now use that distinction as you define the task: what exactly should a positive prediction mean, and what should happen next?
 :::
 
 ## 1. Define the task {.slide-your-turn}
 
-- Who should define **urgent**, and what action would a positive prediction trigger?
-- Is ML appropriate? Propose a simpler alternative.
-- Define one example, a target, and usable features.
-- Name a tempting feature that is unavailable when a request arrives.
+- Using the agreed urgency criteria, define **one example and its target**.
+- What action would a **positive prediction** trigger?
+- Choose usable features and name one tempting feature **unavailable at submission**.
+- Would ML help with this decision? Propose a simpler alternative.
 
 ::: {.notes}
-Exercise 23.2, about 4 minutes. One example could be a request at submission time, with a documented urgency assessment as target. Support staff and affected users can help define consequential urgency. Historical handling speed may reflect staffing or unequal service rather than urgency. Compare with keyword rules or manual triage; do not assume either is reliable without evidence.
+Building on the iClicker discussion, suppose staff and affected users have agreed on urgency criteria. Take about four minutes with your partner to turn that into a prediction task. Define one example and its target, then explain what the team would do with a positive prediction. Choose features available at submission and propose a simpler alternative to ML.
 
-Submission text and account data already available then may be features. Eventual resolution, final handling time, and notes added after triage leak future information. Having a field in a dataset does not establish it is available or appropriate at prediction time.
+[Allow discussion, then invite responses.]
+
+One example could be a request at submission, with a binary target indicating whether it meets the agreed urgency criteria. A positive prediction might flag it for prompt human review. Be specific about that action: flagging a request for review and automatically moving it ahead of others have different consequences.
+
+We could compare ML with manual triage or keyword rules. Those alternatives need evaluation too. Message text and account information already known at submission may be usable features. Eventual resolutions, final handling times, and later staff notes would leak information from the future.
 :::
 
 ## 2. Design an honest comparison {.slide-your-turn}
@@ -693,9 +835,15 @@ Submission text and account data already available then may be features. Eventua
 - How would you prepare text, numerical, and categorical inputs? Where is preprocessing fitted?
 
 ::: {.notes}
-First part of Exercise 23.3, about 4 minutes. A later holdout period represents future use better than shuffling all requests; validation in earlier data should also respect time. Returning customers can appear in both periods if that matches use. Duplicates and information added later can still leak. For entirely new customers, also prevent customer overlap; a grouped random split alone misses temporal change.
+Now take about four minutes to design the comparison. We're predicting next month's requests. How should time affect the split? What would change if the intended users were entirely new customers?
 
-Compare the existing process and a simple estimator such as DummyClassifier. A reasonable starting pipeline uses count-based text features and logistic regression, with numerical imputation/scaling and categorical imputation/one-hot encoding as appropriate. Use ColumnTransformer inside a pipeline. Fit learned preprocessing within each training fold.
+Choose a baseline and an initial model, then explain how you'd prepare the different input types.
+
+[Allow discussion, then invite responses.]
+
+A later holdout period better represents future use than shuffling all requests. Earlier validation should respect time too. Returning customers can appear in both periods if that matches the intended use. For entirely new customers, we'd also prevent customer overlap. Grouping customers alone wouldn't account for change over time.
+
+We could compare the existing process and a dummy classifier with a simple text model, such as count features and logistic regression. A ColumnTransformer can combine text processing with suitable numerical and categorical preprocessing inside a pipeline. Each training fold must fit its own learned preprocessing.
 :::
 
 ## Find the leakage {.slide-your-turn}
@@ -707,7 +855,13 @@ A colleague proposes:
 **Identify two problems and propose a corrected workflow.**
 
 ::: {.notes}
-Rest of Exercise 23.3, about 2 minutes. Vectorizing all messages allows held-out text to influence vocabulary. Repeatedly selecting by test accuracy turns test data into development data. Split first and fit preprocessing inside training folds. Use validation or cross-validation for choices, then assess the fixed approach on untouched test data. If test results have already guided selection, seek fresh held-out evidence rather than calling the old score final.
+Here's a proposed shortcut: vectorize all the messages, try lots of models, and keep checking test accuracy until we find a winner. With your partner, identify two problems and correct the workflow.
+
+[Allow about two minutes, then invite responses.]
+
+First, vectorizing all messages lets held-out text influence the vocabulary. Second, choosing models repeatedly using test accuracy turns the test set into development data.
+
+We should split first, fit preprocessing within training folds, and use validation evidence to choose the approach. Then we assess the fixed approach on untouched test data. If the test results have already guided our choices, we need fresh held-out evidence.
 :::
 
 ## 3. Is 96% accuracy enough? {.slide-your-turn}
@@ -721,7 +875,15 @@ The model achieves **96% accuracy**.
 - What results would connect false alarms to staff capacity?
 
 ::: {.notes}
-Exercise 23.4, allow about 3 minutes here before the recommendation. The majority baseline achieves 95% accuracy. The one-point gain does not reveal urgent-class recall or precision and might still miss most urgent requests. Request a confusion matrix, recall, precision, and review workload at a proposed threshold, alongside uncertainty and relevant groups. Select thresholds using validation evidence with error consequences and capacity in mind. Do not invent recall or precision values.
+Suppose 95 percent of the held-out requests are non-urgent, and our model achieves 96 percent accuracy. Is that enough to change triage?
+
+Take about three minutes to discuss these questions. Start with the accuracy of always predicting non-urgent.
+
+[Allow discussion, then invite responses.]
+
+That baseline gets 95 percent. The model's one percentage point improvement doesn't tell us how many urgent requests it misses. We need the confusion matrix and urgent-class recall, along with precision and the number of requests staff would have to review at a proposed threshold.
+
+We'd also want uncertainty and results across relevant groups or conditions. We should choose the threshold using validation evidence, considering the consequences of missed requests and staff capacity. We can't calculate recall or precision from the supplied accuracy alone.
 :::
 
 ## Write the recommendation {.slide-your-turn}
@@ -735,7 +897,13 @@ Write **100–150 words** to the support manager:
 **Would you change triage now? Why?**
 
 ::: {.notes}
-Allow about 5 minutes, including a brief share-out. Accuracy alone is insufficient to justify changing triage. One defensible next action is a time-respecting validation study reporting urgent recall and review workload against the existing process, with staff reviewing the target definition. Evaluation without changing actual routing can gather evidence before operational use. Several recommendations are defensible if grounded in the evidence; the supplied numbers do not establish usefulness or safety.
+Now turn your analysis into a recommendation for the support manager. Write 100 to 150 words explaining what the evidence establishes, one consequential limitation, and a specific next action. Would you change triage now? Explain why.
+
+[Allow about five minutes, including a brief share-out.]
+
+One defensible recommendation is to gather more relevant evidence before changing routing. For example, staff could review the urgency definition, and we could run an evaluation that respects time and reports urgent recall and review workload against the existing process. We could assess predictions without letting them change actual routing yet.
+
+There are several reasonable recommendations. What matters is connecting your next action to the limits of the supplied evidence. Accuracy alone hasn't established that this model would improve triage.
 :::
 
 ## 4. Change the question {.slide-your-turn}
@@ -748,7 +916,13 @@ The team also wants to **discover recurring themes**, but has no theme labels.
 - What would a group **fail to establish**?
 
 ::: {.notes}
-Exercise 23.5, about 3 minutes; optional if time is short. This is exploratory unsupervised work. Clustering or topic modeling on text representations can suggest themes. Inspect representative requests, stability, coverage, and usefulness for a specified action. Clusters need not be natural or objectively correct categories. They do not establish urgency, causes of complaints, or customer traits. Consider privacy before sharing example messages.
+If we have time, let's change the question. The team now wants to discover recurring themes, but it has no theme labels. How does that change our approach?
+
+[Allow about three minutes for discussion.]
+
+This is exploratory unsupervised work. We could use clustering or topic modeling on representations of the text. Staff could inspect representative requests and assess whether the groups are stable, cover useful issues, and support a particular action.
+
+A group doesn't establish urgency, explain what caused a complaint, or reveal a customer's traits. The groups may also change with our representation and method. We'd need to consider privacy when sharing example messages for review.
 :::
 
 ## What did you just demonstrate? {.slide-summary .smaller}
@@ -762,7 +936,11 @@ Exercise 23.5, about 3 minutes; optional if time is short. This is exploratory u
 | Explore themes | Unsupervised learning and interpretation |
 
 ::: {.notes}
-These decisions connect to the original nine course objectives, mapped in Chapter 23, and the book's five broader goals. Explaining a workflow is one kind of evidence; implementing it is another. A practical extension is to build this pipeline on suitable data and see whether observed errors change the recommendation.
+Look at the decisions you just made. Defining the task brought together problem framing, targets, and leakage. Designing the split and preprocessing used our ideas about generalization and pipelines. Comparing errors required baselines, validation, and suitable metrics.
+
+Your recommendation also required communication and judgment about limitations and consequences. When we changed the question to themes, you recognized a role for unsupervised learning.
+
+That's a substantial part of an ML project. Implementing the workflow would give us another kind of evidence. A useful next step would be to build it on suitable data and ask whether the observed errors change your recommendation.
 :::
 
 # Taking the course forward
@@ -776,7 +954,13 @@ These decisions connect to the original nine course objectives, mapped in Chapte
 5. **Operate and revisit:** versions, failures, outcomes, responsibility.
 
 ::: {.notes}
-This is a reference, not a fixed recipe. Decisions may need revisiting as evidence changes. Fit preprocessing and feature selection within validation; tune promising options rather than treating large searches and ensembles as mandatory. Fold standard deviations are not automatic confidence intervals because folds share training data and splitting assumptions matter. Interpretation tools help diagnose behavior but do not establish causation or fairness. If test findings lead to revisions, obtain fresh evidence for the revised approach. Deployment is a justified choice, not every project's required destination.
+Here's a workflow you can take into future projects. Begin with the decision and the information available when it must be made. Protect an evaluation that represents the intended use. Build a reproducible comparison, explain meaningful errors, and revisit the system as evidence changes.
+
+You may need to return to earlier steps. Fit learned preprocessing and feature selection within validation, and investigate promising options rather than assuming every project needs a huge search or an ensemble.
+
+Be precise about what your evidence supports. Variation across folds isn't automatically a confidence interval, because the folds share training data. Interpretation tools can help diagnose behavior, but they don't establish causation or fairness. And if test findings lead you to revise the approach, seek fresh evaluation evidence.
+
+Some projects should proceed to deployment. Others may end with a recommendation to gather better data, change the task, or use a simpler process.
 :::
 
 ## What next?
@@ -786,7 +970,11 @@ This is a reference, not a fixed recipe. Decisions may need revisiting as eviden
 - For deeper mathematics and algorithms, consider **CPSC 340**; check its current prerequisites and syllabus.
 
 ::: {.notes}
-Avoid promising eligibility or suggesting students bypass prerequisites. The course gives students a way to decide what to try, recognize problems, and work out what to learn next. There will always be unfamiliar data and methods.
+The next step is to practice on a problem you care about. Choose something manageable, make your work reproducible, and explain the choices you make. Reproducing a small published result can also teach you a lot, especially when you investigate why your result differs.
+
+If you'd like to study the mathematics and algorithms more deeply, consider CPSC 340 and check its current prerequisites and syllabus.
+
+There will always be unfamiliar methods and datasets. I hope this course has given you a way to decide what to try, recognize problems, and work out what you need to learn next.
 :::
 
 ## Conclusion & farewell
@@ -798,7 +986,11 @@ Thank you for your questions, engagement, and careful thinking.
 ![](img/eva-thank-you.png){.nostretch fig-align="center" height="280px" fig-alt="Eva thanks students at the end of the course."}
 
 ::: {.notes}
-Keep the farewell personal. I hope you learned something useful, and I had fun teaching this course. If students have not completed course evaluations, remind them they can still do so. Invite them to keep practicing and bring their curiosity to the next project.
+We made it! Thank you for your questions, your engagement, and the care you've brought to this course. I've had fun teaching you, and I hope you've learned things you'll find useful beyond our classroom.
+
+Keep practicing, ask what the evidence supports, and bring your curiosity to the next problem. If you haven't completed the course evaluation yet, you can still share your feedback through Canvas.
+
+Thank you, everyone, and all the best with the rest of the term!
 :::
 
 ## Class picture, time permitting {.slide-optional}
@@ -806,5 +998,5 @@ Keep the farewell personal. I hope you learned something useful, and I had fun t
 ![](img/eva-photo.png){.nostretch fig-align="center" height="400px"}
 
 ::: {.notes}
-Optional class picture. Participation is voluntary.
+If we have time, let's take a class picture to remember the term. Participation is completely voluntary. If you'd rather stay out of the photo, that's absolutely fine.
 :::
